@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import {
   Alert,
@@ -22,14 +21,24 @@ import {
   AutoAwesomeRounded,
   LoginRounded,
 } from "@mui/icons-material";
-import { signupApi } from "../Services/AuthService";
+import {
+  signupApi,
+  verifySignupCode,
+  resendSignupCode,
+} from "../Services/AuthService";
 import GoogleAuthPage from "../Pages/GoogleAuthPage";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
+import { FaExclamationCircle } from "react-icons/fa";
 
 function Signup() {
   const navigate = useNavigate();
+
+  const [verificationStep, setVerificationStep] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verificationLoading, setVerificationLoading] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendCountdown, setResendCountdown] = useState(0);
 
   const [form, setForm] = useState({
     userName: "",
@@ -47,6 +56,16 @@ function Signup() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (resendCountdown <= 0) return;
+
+    const timer = setInterval(() => {
+      setResendCountdown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [resendCountdown]);
+
   // --- Validation ---
   const validateEmail = (email: string) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -56,6 +75,61 @@ function Signup() {
       password
     );
 
+  // --- Verify signup email ---
+  const handleVerifySignup = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!/^\d{6}$/.test(verificationCode)) {
+      setError("Please enter a valid 6-digit code.");
+      return;
+    }
+
+    setVerificationLoading(true);
+    setError("");
+
+    try {
+      await verifySignupCode(form.email.trim(), verificationCode);
+
+      toast.success("Email verified! Your account has been created.", {
+        position: "top-center",
+        autoClose: 2000,
+      });
+
+      setTimeout(() => navigate("/login"), 2000);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : "Verification failed."
+      );
+    } finally {
+      setVerificationLoading(false);
+    }
+  };
+
+  // --- Resend signup verification code ---
+  const handleResendCode = async () => {
+    setResendLoading(true);
+    setError("");
+
+    try {
+      await resendSignupCode(form.email.trim());
+
+      setResendCountdown(60);
+      setVerificationCode("");
+
+      toast.success("A new verification code has been sent.", {
+        position: "top-center",
+        autoClose: 2000,
+      });
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : "Could not resend code."
+      );
+    } finally {
+      setResendLoading(false);
+    }
+  };
+
+  // --- Handle form fields ---
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
 
@@ -78,6 +152,7 @@ function Signup() {
     }
   };
 
+  // --- Signup ---
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
@@ -122,18 +197,13 @@ function Signup() {
     try {
       await signupApi(form);
 
-      toast.success("Signup successful!", {
-        icon: <FaCheckCircle />,
-        closeButton: false,
-        position: "top-center",
-        autoClose: 1500,
-        hideProgressBar: true,
-        pauseOnHover: true,
-        draggable: false,
-        style: { fontWeight: "bold" },
-      });
+      setVerificationStep(true);
+      setResendCountdown(60);
 
-      setTimeout(() => navigate("/login"), 1500);
+      toast.success("Verification code sent to your email!", {
+        position: "top-center",
+        autoClose: 2000,
+      });
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : "Please try again.";
@@ -269,7 +339,11 @@ function Signup() {
                 border: "1px solid rgba(141, 122, 184, 0.16)",
               }}
             >
-              <PersonAddAlt1Rounded sx={{ fontSize: 30 }} />
+              {verificationStep ? (
+                <EmailRounded sx={{ fontSize: 30 }} />
+              ) : (
+                <PersonAddAlt1Rounded sx={{ fontSize: 30 }} />
+              )}
             </Box>
 
             <Typography
@@ -281,7 +355,7 @@ function Signup() {
                 color: "text.primary",
               }}
             >
-              Create Account
+              {verificationStep ? "Verify Your Email" : "Create Account"}
             </Typography>
 
             <Typography
@@ -292,7 +366,9 @@ function Signup() {
                 lineHeight: 1.7,
               }}
             >
-              Join us and start your journaling journey
+              {verificationStep
+                ? "Verify your email to complete your registration"
+                : "Join us and start your journaling journey"}
             </Typography>
 
             <Stack
@@ -320,174 +396,250 @@ function Signup() {
 
           {error && <Alert severity="error">{error}</Alert>}
 
-          <Box component="form" onSubmit={handleSubmit} noValidate>
-            <Stack spacing={2}>
-              <TextField
-                fullWidth
-                label="Full name"
-                name="actualName"
-                value={form.actualName}
-                onChange={handleChange}
-                required
-                autoComplete="name"
-                sx={fieldSx}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <PersonRounded sx={adornmentSx} />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-
-              <TextField
-                fullWidth
-                label="User ID"
-                name="userName"
-                value={form.userName}
-                onChange={handleChange}
-                required
-                autoComplete="username"
-                sx={fieldSx}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <BadgeRounded sx={adornmentSx} />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-
-              <TextField
-                fullWidth
-                label="Email address"
-                type="email"
-                name="email"
-                value={form.email}
-                onChange={handleChange}
-                required
-                autoComplete="email"
-                error={!!errors.email}
-                helperText={errors.email}
-                sx={fieldSx}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <EmailRounded sx={adornmentSx} />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-
-              <TextField
-                fullWidth
-                label="Password"
-                type="password"
-                name="password"
-                value={form.password}
-                onChange={handleChange}
-                required
-                autoComplete="new-password"
-                error={!!errors.password}
-                helperText={
-                  errors.password ||
-                  "At least 8 characters, including uppercase, lowercase, number and special character."
-                }
-                sx={fieldSx}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <LockRounded sx={adornmentSx} />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-
-              <Button
-                type="submit"
-                variant="contained"
-                fullWidth
-                disabled={loading}
-                startIcon={!loading && <PersonAddAlt1Rounded />}
-                sx={{
-                  mt: 1,
-                  py: 1.4,
-                  borderRadius: "14px",
-                  textTransform: "none",
-                  fontSize: "1rem",
-                  fontWeight: 750,
-                  color: "#fff",
-                  bgcolor: "#8D7AB8",
-                  boxShadow: "0 7px 18px rgba(141, 122, 184, 0.25)",
-                  transition: "all 0.2s ease",
-                  "&:hover": {
-                    bgcolor: "#7965A5",
-                    boxShadow: "0 9px 22px rgba(141, 122, 184, 0.32)",
-                  },
-                  "&.Mui-disabled": {
-                    bgcolor: "rgba(141, 122, 184, 0.55)",
-                    color: "#fff",
-                  },
-                }}
-              >
-                {loading ? "Creating account..." : "Create Account"}
-              </Button>
-
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  py: 0.5,
-                }}
-              >
-                <Box sx={{ flex: 1, height: "1px", bgcolor: "divider" }} />
+          {verificationStep ? (
+            /* Email verification form */
+            <Box component="form" onSubmit={handleVerifySignup} noValidate>
+              <Stack spacing={2}>
                 <Typography
-                  variant="caption"
-                  sx={{ color: "text.secondary", fontWeight: 600 }}
+                  variant="body2"
+                  textAlign="center"
+                  sx={{ color: "text.secondary", lineHeight: 1.7 }}
                 >
-                  OR CONTINUE WITH
+                  We've sent a 6-digit verification code to:
+                  <br />
+                  <strong>{form.email}</strong>
                 </Typography>
-                <Box sx={{ flex: 1, height: "1px", bgcolor: "divider" }} />
-              </Box>
 
-              <GoogleAuthPage />
+                <TextField
+                  fullWidth
+                  label="Verification code"
+                  value={verificationCode}
+                  onChange={(e) =>
+                    setVerificationCode(
+                      e.target.value.replace(/\D/g, "").slice(0, 6)
+                    )
+                  }
+                  placeholder="Enter 6-digit code"
+                  required
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: 6,
+                      inputMode: "numeric",
+                    },
+                  }}
+                  sx={fieldSx}
+                />
 
-              <Typography
-                variant="body2"
-                textAlign="center"
-                sx={{ pt: 0.5, color: "text.secondary" }}
-              >
-                Already have an account?{" "}
-                <Link
-                  component="button"
-                  type="button"
-                  underline="hover"
-                  onClick={() => navigate("/login")}
+                <Button
+                  type="submit"
+                  variant="contained"
+                  fullWidth
+                  disabled={verificationLoading}
                   sx={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 0.4,
-                    verticalAlign: "middle",
+                    py: 1.4,
+                    borderRadius: "14px",
+                    textTransform: "none",
+                    fontSize: "1rem",
                     fontWeight: 750,
-                    color: "#8D7AB8",
-                    "&:hover": { color: "#7965A5" },
+                    color: "#fff",
+                    bgcolor: "#8D7AB8",
+                    "&:hover": { bgcolor: "#7965A5" },
                   }}
                 >
-                  <LoginRounded sx={{ fontSize: 16 }} />
-                  Login
-                </Link>
-              </Typography>
-            </Stack>
-          </Box>
+                  {verificationLoading ? "Verifying..." : "Verify Email"}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="text"
+                  fullWidth
+                  disabled={resendLoading || resendCountdown > 0}
+                  onClick={handleResendCode}
+                  sx={{
+                    color: "#8D7AB8",
+                    textTransform: "none",
+                    fontWeight: 700,
+                  }}
+                >
+                  {resendLoading
+                    ? "Sending..."
+                    : resendCountdown > 0
+                      ? `Resend code in ${resendCountdown}s`
+                      : "Resend Code"}
+                </Button>
+              </Stack>
+            </Box>
+          ) : (
+            /* Original signup form */
+            <Box component="form" onSubmit={handleSubmit} noValidate>
+              <Stack spacing={2}>
+                <TextField
+                  fullWidth
+                  label="Full name"
+                  name="actualName"
+                  value={form.actualName}
+                  onChange={handleChange}
+                  required
+                  autoComplete="name"
+                  sx={fieldSx}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PersonRounded sx={adornmentSx} />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+
+                <TextField
+                  fullWidth
+                  label="User ID"
+                  name="userName"
+                  value={form.userName}
+                  onChange={handleChange}
+                  required
+                  autoComplete="username"
+                  sx={fieldSx}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <BadgeRounded sx={adornmentSx} />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+
+                <TextField
+                  fullWidth
+                  label="Email address"
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  required
+                  autoComplete="email"
+                  error={!!errors.email}
+                  helperText={errors.email}
+                  sx={fieldSx}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <EmailRounded sx={adornmentSx} />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+
+                <TextField
+                  fullWidth
+                  label="Password"
+                  type="password"
+                  name="password"
+                  value={form.password}
+                  onChange={handleChange}
+                  required
+                  autoComplete="new-password"
+                  error={!!errors.password}
+                  helperText={
+                    errors.password ||
+                    "At least 8 characters, including uppercase, lowercase, number and special character."
+                  }
+                  sx={fieldSx}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LockRounded sx={adornmentSx} />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+
+                <Button
+                  type="submit"
+                  variant="contained"
+                  fullWidth
+                  disabled={loading}
+                  startIcon={!loading && <PersonAddAlt1Rounded />}
+                  sx={{
+                    mt: 1,
+                    py: 1.4,
+                    borderRadius: "14px",
+                    textTransform: "none",
+                    fontSize: "1rem",
+                    fontWeight: 750,
+                    color: "#fff",
+                    bgcolor: "#8D7AB8",
+                    boxShadow: "0 7px 18px rgba(141, 122, 184, 0.25)",
+                    transition: "all 0.2s ease",
+                    "&:hover": {
+                      bgcolor: "#7965A5",
+                      boxShadow: "0 9px 22px rgba(141, 122, 184, 0.32)",
+                    },
+                    "&.Mui-disabled": {
+                      bgcolor: "rgba(141, 122, 184, 0.55)",
+                      color: "#fff",
+                    },
+                  }}
+                >
+                  {loading ? "Creating account..." : "Create Account"}
+                </Button>
+
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1.5,
+                    py: 0.5,
+                  }}
+                >
+                  <Box sx={{ flex: 1, height: "1px", bgcolor: "divider" }} />
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "text.secondary", fontWeight: 600 }}
+                  >
+                    OR CONTINUE WITH
+                  </Typography>
+                  <Box sx={{ flex: 1, height: "1px", bgcolor: "divider" }} />
+                </Box>
+
+                <GoogleAuthPage />
+
+                <Typography
+                  variant="body2"
+                  textAlign="center"
+                  sx={{ pt: 0.5, color: "text.secondary" }}
+                >
+                  Already have an account?{" "}
+                  <Link
+                    component="button"
+                    type="button"
+                    underline="hover"
+                    onClick={() => navigate("/login")}
+                    sx={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 0.4,
+                      verticalAlign: "middle",
+                      fontWeight: 750,
+                      color: "#8D7AB8",
+                      "&:hover": { color: "#7965A5" },
+                    }}
+                  >
+                    <LoginRounded sx={{ fontSize: 16 }} />
+                    Login
+                  </Link>
+                </Typography>
+              </Stack>
+            </Box>
+          )}
         </Stack>
       </Paper>
 

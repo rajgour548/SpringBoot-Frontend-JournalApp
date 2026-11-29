@@ -1,28 +1,57 @@
-// src/pages/GoogleAuthPage.tsx
-import React, { useEffect } from "react";
+
+import React, { useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import GoogleLoginButton from "../Components/GoogleLoginButton";
-import {useNavigate} from "react-router-dom";
+
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+const BACKEND_ORIGIN = new URL(BACKEND_URL).origin;
+
 const GoogleAuthPage: React.FC = () => {
   const navigate = useNavigate();
+  const popupRef = useRef<Window | null>(null);
+
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.data?.token) {
-        console.log("nothing received")
-        localStorage.setItem("jwt", event.data.token);
-        navigate("/home");
+
+      // 1. Accept messages only from our backend.
+      if (event.origin !== BACKEND_ORIGIN) {
+        return;
       }
+
+      // 2. Accept messages only from our opened popup.
+      if (event.source !== popupRef.current) {
+        return;
+      }
+
+      // 3. Validate the message structure.
+      if (
+        !event.data ||
+        typeof event.data.token !== "string" ||
+        event.data.token.length === 0
+      ) {
+        return;
+      }
+
+      // 4. Store our JournalApp JWT.
+      localStorage.setItem("jwt", event.data.token);
+
+      // 5. Navigate after successful authentication.
+      navigate("/home");
     };
 
     window.addEventListener("message", handleMessage);
+
     return () => {
       window.removeEventListener("message", handleMessage);
     };
-  }, []);
+  }, [navigate]);
 
   return (
-    <div>
-      <GoogleLoginButton />
-    </div>
+    <GoogleLoginButton
+      onPopupOpen={(popup) => {
+        popupRef.current = popup;
+      }}
+    />
   );
 };
 

@@ -1,10 +1,8 @@
-// src/services/googleAuthService.ts
-const GOOGLE_REDIRECT_URI = import.meta.env.VITE_GOOGLE_REDIRECT_URI;
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 export function buildGoogleAuthUrl(): string {
-  return `https://accounts.google.com/o/oauth2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${GOOGLE_REDIRECT_URI}&response_type=code&scope=email%20profile&access_type=offline&prompt=consent`;
+  return `${BACKEND_URL}/oauth2/authorization/google`;
 }
 
 export function openGooglePopup(url: string) {

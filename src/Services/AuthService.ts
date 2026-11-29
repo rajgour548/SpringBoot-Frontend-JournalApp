@@ -26,6 +26,39 @@ export async function signupApi(data: SignupRequest) {
   return;
 }
 
+export async function verifySignupCode(email: string, code: string) {
+  const response = await fetch(`${backendUrl}/public/signup/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, code }),
+  });
+
+  const message = await response.text();
+
+  if (!response.ok) {
+    throw new Error(message);
+  }
+
+  return message;
+}
+
+export async function resendSignupCode(email: string) {
+  const response = await fetch(`${backendUrl}/public/signup/resend-code`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+
+  const message = await response.text();
+
+  if (!response.ok) {
+    throw new Error(message);
+  }
+
+  return message;
+}
+
+
 
 //login
 

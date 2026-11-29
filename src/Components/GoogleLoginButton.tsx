@@ -7,10 +7,18 @@ import {
   openGooglePopup,
 } from "../Services/googleAuthService";
 
-const GoogleLoginButton: React.FC = () => {
+interface GoogleLoginButtonProps {
+  onPopupOpen: (popup: Window | null) => void;
+}
+
+const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
+  onPopupOpen,
+}) => {
   const handleLogin = () => {
-    const googleUrl = buildGoogleAuthUrl();
-    openGooglePopup(googleUrl);
+    const url = buildGoogleAuthUrl();
+    const popup = openGooglePopup(url);
+
+    onPopupOpen(popup);
   };
 
   return (
