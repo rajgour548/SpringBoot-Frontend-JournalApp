@@ -2,7 +2,7 @@
 
 \<p align="center">   A responsive journal application frontend built with React, TypeScript, and Material UI. It connects to a Spring Boot backend to provide user authentication and journal management. \</p>
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/React-Frontend-blue?logo=react](https://img.shields.io/badge/React-Frontend-blue?logo=react)" />   \<img src="[https://img.shields.io/badge/Vite-Build%20Tool-646CFF?logo=vite](https://img.shields.io/badge/Vite-Build%20Tool-646CFF?logo=vite)" />   \<img src="[https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript](https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript)" />   \<img src="[https://img.shields.io/badge/Material%20UI-Components-007FFF?logo=mui](https://img.shields.io/badge/Material%20UI-Components-007FFF?logo=mui)" /> \</p>
+\<p align="center">   \<img src="[https://img.shields.io/badge/React-Frontend-blue?logo=react](https://img.shields.io/badge/React-Frontend-blue?logo=react)" alt="React" />   \<img src="[https://img.shields.io/badge/Vite-Build%20Tool-646CFF?logo=vite](https://img.shields.io/badge/Vite-Build%20Tool-646CFF?logo=vite)" alt="Vite" />   \<img src="[https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript](https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript)" alt="TypeScript" />   \<img src="[https://img.shields.io/badge/Material%20UI-Components-007FFF?logo=mui](https://img.shields.io/badge/Material%20UI-Components-007FFF?logo=mui)" alt="Material UI" /> \</p>
 
 ---
 
@@ -87,7 +87,7 @@ The frontend will be available at the local URL provided by Vite in the terminal
 This frontend requires the Journal App Spring Boot backend to be running for authentication and journal management operations.
 
 **Backend Repository:**
-[https://github.com/rajgour548/Springboot-journalApp](https://github.com/rajgour548/Springboot-journalApp)
+[Spring Boot Journal App](https://github.com/rajgour548/Springboot-journalApp)
 
 ---
 
